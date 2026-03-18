@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "846894687033",
+    "project_id": "normadforge",
+    "storage_bucket": "normadforge.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:846894687033:android:3396e6a8d14a958e7cfee8",
+        "android_client_info": {
+          "package_name": "com.example.myapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "846894687033-7dbv2rbvhfiogoq37nabqhfjiu6b3768.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyARIAFnQdLCcbbEAIAWA39dYU4PA8EKjto"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "846894687033-7dbv2rbvhfiogoq37nabqhfjiu6b3768.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
