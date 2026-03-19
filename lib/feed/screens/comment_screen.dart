@@ -27,18 +27,30 @@ class _CommentScreenState extends State<CommentScreen> {
     super.dispose();
   }
 
-  void _addComment() {
+  Future<void> _addComment() async {
     final text = _commentController.text.trim();
     if (_currentUser != null && text.isNotEmpty) {
-      FirebaseFirestore.instance
+      // Fetch display name from Firestore (always up-to-date)
+      final userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(_currentUser.uid)
+          .get();
+      final userData = userDoc.data();
+      final authorName = userData?['displayName'] ??
+          _currentUser.displayName ??
+          _currentUser.email?.split('@')[0] ??
+          'Anonymous';
+      final authorPhoto = userData?['photoURL'] as String? ?? _currentUser.photoURL;
+
+      await FirebaseFirestore.instance
           .collection('posts')
           .doc(widget.postId)
           .collection('comments')
           .add({
         'text': text,
-        'author': _currentUser.displayName ?? 'Anonymous',
+        'author': authorName,
         'authorId': _currentUser.uid,
-        'authorPhotoURL': _currentUser.photoURL,
+        'authorPhotoURL': authorPhoto,
         'timestamp': Timestamp.now(),
       });
       _commentController.clear();
@@ -283,93 +295,113 @@ class _CommentScreenState extends State<CommentScreen> {
                           ...comments.map((doc) {
                             final data =
                                 doc.data() as Map<String, dynamic>;
-                            final photoURL =
-                                data['authorPhotoURL'] as String?;
+                            final commentAuthorId =
+                                data['authorId'] as String?;
                             final isMe =
-                                data['authorId'] == _currentUser?.uid;
+                                commentAuthorId == _currentUser?.uid;
                             final ts = data['timestamp'] as Timestamp?;
 
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 10),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  CircleAvatar(
-                                    radius: 18,
-                                    backgroundImage: (photoURL != null &&
-                                            photoURL.isNotEmpty)
-                                        ? NetworkImage(photoURL)
-                                        : null,
-                                    child: (photoURL == null ||
-                                            photoURL.isEmpty)
-                                        ? Text(
-                                            (data['author'] as String? ?? 'A')
-                                                .substring(0, 1)
-                                                .toUpperCase(),
-                                            style: const TextStyle(
-                                                fontWeight: FontWeight.bold),
-                                          )
-                                        : null,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
+                            return FutureBuilder<DocumentSnapshot?>(
+                              future: commentAuthorId != null
+                                  ? FirebaseFirestore.instance
+                                      .collection('users')
+                                      .doc(commentAuthorId)
+                                      .get()
+                                  : null,
+                              builder: (context, userSnap) {
+                                final userData = userSnap.data?.data()
+                                    as Map<String, dynamic>?;
+                                final displayName =
+                                    userData?['displayName'] as String? ??
+                                        data['author'] as String? ??
+                                        'Anonymous';
+                                final photoURL =
+                                    userData?['photoURL'] as String? ??
+                                        data['authorPhotoURL'] as String?;
+
+                                return Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 16, vertical: 10),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 18,
+                                        backgroundImage: (photoURL != null &&
+                                                photoURL.isNotEmpty)
+                                            ? NetworkImage(photoURL)
+                                            : null,
+                                        child: (photoURL == null ||
+                                                photoURL.isEmpty)
+                                            ? Text(
+                                                displayName
+                                                    .substring(0, 1)
+                                                    .toUpperCase(),
+                                                style: const TextStyle(
+                                                    fontWeight: FontWeight.bold),
+                                              )
+                                            : null,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
-                                            Text(
-                                              data['author'] ?? 'Anonymous',
-                                              style: theme.textTheme.bodyMedium
-                                                  ?.copyWith(
-                                                      fontWeight:
-                                                          FontWeight.bold),
-                                            ),
-                                            if (isMe) ...[
-                                              const SizedBox(width: 6),
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        horizontal: 6,
-                                                        vertical: 1),
-                                                decoration: BoxDecoration(
-                                                  color: theme
-                                                      .colorScheme.primary,
-                                                  borderRadius:
-                                                      BorderRadius.circular(4),
+                                            Row(
+                                              children: [
+                                                Text(
+                                                  displayName,
+                                                  style: theme.textTheme.bodyMedium
+                                                      ?.copyWith(
+                                                          fontWeight:
+                                                              FontWeight.bold),
                                                 ),
-                                                child: Text('You',
+                                                if (isMe) ...[
+                                                  const SizedBox(width: 6),
+                                                  Container(
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                            horizontal: 6,
+                                                            vertical: 1),
+                                                    decoration: BoxDecoration(
+                                                      color: theme
+                                                          .colorScheme.primary,
+                                                      borderRadius:
+                                                          BorderRadius.circular(4),
+                                                    ),
+                                                    child: Text('You',
+                                                        style: theme
+                                                            .textTheme.labelSmall
+                                                            ?.copyWith(
+                                                                color:
+                                                                    Colors.white)),
+                                                  ),
+                                                ],
+                                                const Spacer(),
+                                                if (ts != null)
+                                                  Text(
+                                                    _formatTimestamp(ts),
                                                     style: theme
-                                                        .textTheme.labelSmall
+                                                        .textTheme.bodySmall
                                                         ?.copyWith(
-                                                            color:
-                                                                Colors.white)),
-                                              ),
-                                            ],
-                                            const Spacer(),
-                                            if (ts != null)
-                                              Text(
-                                                _formatTimestamp(ts),
-                                                style: theme
-                                                    .textTheme.bodySmall
-                                                    ?.copyWith(
-                                                        color: theme
-                                                            .colorScheme
-                                                            .outline),
-                                              ),
+                                                            color: theme
+                                                                .colorScheme
+                                                                .outline),
+                                                  ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(data['text'] ?? '',
+                                                style:
+                                                    theme.textTheme.bodyMedium),
                                           ],
                                         ),
-                                        const SizedBox(height: 4),
-                                        Text(data['text'] ?? '',
-                                            style:
-                                                theme.textTheme.bodyMedium),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
+                                );
+                              },
                             );
                           }),
                       ],

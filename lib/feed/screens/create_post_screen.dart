@@ -54,6 +54,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       return;
     }
 
+    // Fetch display name from Firestore (always up-to-date)
+    final userDoc = await _firestore.collection('users').doc(user.uid).get();
+    final userData = userDoc.data();
+    final authorName = userData?['displayName'] ?? user.displayName ?? user.email?.split('@')[0] ?? 'Anonymous';
+
     String? imageUrl;
     if (_image != null) {
       final ref = _storage.ref().child('post_images').child(const Uuid().v4());
@@ -65,7 +70,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       'text': _textController.text,
       'imageUrl': imageUrl,
       'authorId': user.uid,
-      'author': user.displayName,
+      'author': authorName,
       'timestamp': Timestamp.now(),
       'likes': [],
     });

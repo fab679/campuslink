@@ -32,6 +32,8 @@ class AuthService {
       User? user = result.user;
       if (user != null) {
         final defaultName = email.split('@')[0];
+        await user.updateProfile(displayName: defaultName);
+        await user.reload();
         await _firestore.collection('users').doc(user.uid).set({
           'uid': user.uid,
           'email': user.email,

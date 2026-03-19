@@ -81,6 +81,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         photoURL: photoURL,
       );
 
+      // Update author name on all existing posts by this user
+      final postsQuery = await FirebaseFirestore.instance
+          .collection('posts')
+          .where('authorId', isEqualTo: _currentUser.uid)
+          .get();
+      final batch = FirebaseFirestore.instance.batch();
+      for (final doc in postsQuery.docs) {
+        batch.update(doc.reference, {'author': trimmedName});
+      }
+      await batch.commit();
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(

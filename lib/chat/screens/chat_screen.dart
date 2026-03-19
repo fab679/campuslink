@@ -99,7 +99,7 @@ class _ChatScreenState extends State<ChatScreen> {
               .snapshots(),
           builder: (context, snap) {
             final data = snap.data?.data() as Map<String, dynamic>? ?? {};
-            final isOnline = data['online'] as bool? ?? false;
+            final isOnline = PresenceService.isUserOnline(data);
             final lastSeen = data['lastSeen'] as Timestamp?;
             final name = data['displayName'] as String? ?? 'Chat';
             return Column(

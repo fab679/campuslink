@@ -241,21 +241,29 @@ class _PostCardState extends State<PostCard> {
                       Row(
                         children: [
                           Expanded(
-                            child: RichText(
-                              text: TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: postData['author'] ?? 'Anonymous',
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                        fontWeight: FontWeight.bold),
+                            child: FutureBuilder<DocumentSnapshot>(
+                              future: _authorFuture,
+                              builder: (context, snap) {
+                                final authorName = snap.data?.exists == true
+                                    ? (snap.data!.data() as Map<String, dynamic>)['displayName'] as String? ?? postData['author'] ?? 'Anonymous'
+                                    : postData['author'] ?? 'Anonymous';
+                                return RichText(
+                                  text: TextSpan(
+                                    children: [
+                                      TextSpan(
+                                        text: authorName,
+                                        style: theme.textTheme.bodyMedium?.copyWith(
+                                            fontWeight: FontWeight.bold),
+                                      ),
+                                      TextSpan(
+                                        text: '  ·  ${_formatTimestamp(ts)}',
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(color: outline),
+                                      ),
+                                    ],
                                   ),
-                                  TextSpan(
-                                    text: '  ·  ${_formatTimestamp(ts)}',
-                                    style: theme.textTheme.bodySmall
-                                        ?.copyWith(color: outline),
-                                  ),
-                                ],
-                              ),
+                                );
+                              },
                             ),
                           ),
                           GestureDetector(
